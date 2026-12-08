@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block title %}Model Performance — AI Road Damage Detection{% endblock %}
+{% block page_title %}Model Performance Metrics{% endblock %}
+
+{% block content %}
+{% if not metrics.available %}
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">Evaluation Metrics Unavailable</h2>
+      <span class="badge badge-warn">Not Evaluated Yet</span>
+    </div>
+    <div class="alert alert-warning">
+      {{ metrics.message }}
+    </div>
+    <p class="card-subtitle" style="margin-bottom:0.75rem;">
+      Once you have trained your custom model (<code>models/best.pt</code>) and prepared a test/validation split in <code>dataset/</code>, run:
+    </p>
+    <pre style="background:var(--bg-secondary); padding:0.9rem 1rem; border-radius:8px; border:1px solid var(--border); overflow-x:auto; color:var(--accent);">python training/evaluate.py</pre>
+  </div>
+{% else %}
+  <div class="card" style="margin-bottom: 1.25rem;">
+    <div class="card-header" style="margin-bottom:0;">
+      <div>
+        <h2 class="card-title">Real Evaluation Output</h2>
+        <p class="card-subtitle">Source: {{ metrics.source }} {% if metrics.evaluated_at %}&bull; Evaluated at {{ metrics.evaluated_at }}{% endif %}</p>
+      </div>
+      <span class="badge badge-low">Verified Run</span>
+    </div>
+  </div>
+
+  <div class="grid grid-4" style="margin-bottom: 1.25rem;">
+    <div class="stat-card">
+      <span class="stat-label">Precision</span>
+      <span class="stat-value">{{ (metrics.precision * 100)|round(2) }}%</span>
+      <span class="stat-note">Raw: {{ metrics.precision }}</span>
+    </div>
+    <div class="stat-card">
+      <span class="stat-label">Recall</span>
+      <span class="stat-value">{{ (metrics.recall * 100)|round(2) }}%</span>
+      <span class="stat-note">Raw: {{ metrics.recall }}</span>
+    </div>
+    <div class="stat-card">
+      <span class="stat-label">mAP@50</span>
+      <span class="stat-value" style="color: var(--accent);">{{ (metrics.map50 * 100)|round(2) }}%</span>
+      <span class="stat-note">Raw: {{ metrics.map50 }}</span>
+    </div>
+    <div class="stat-card">
+      <span class="stat-label">mAP@50-95 &bull; F1</span>
+      <span class="stat-value">{{ (metrics.map50_95 * 100)|round(2) }}%</span>
+      <span class="stat-note">F1 Score: {{ (metrics.f1_score * 100)|round(2) }}%</span>
+    </div>
+  </div>
+
+  <div class="grid grid-2">
+    <div class="card">
+      <div class="card-header"><h2 class="card-title">Per-Class Evaluation Breakdown</h2></div>
+      {% if metrics.per_class %}
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Class</th>
+              <th>Precision</th>
+              <th>Recall</th>
+              <th>mAP@50</th>
+              <th>mAP@50-95</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for c in metrics.per_class %}
+            <tr>
+              <td><strong>{{ c.class_name }}</strong></td>
+              <td>{{ (c.precision * 100)|round(2) }}%</td>
+              <td>{{ (c.recall * 100)|round(2) }}%</td>
+              <td>{{ (c.map50 * 100)|round(2) }}%</td>
+              <td>{{ (c.map50_95 * 100)|round(2) }}%</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <p class="card-subtitle">Per-class metrics will appear here after running <code>python training/evaluate.py</code>.</p>
+      {% endif %}
+    </div>
+
+    <div class="card">
+      <div class="card-header"><h2 class="card-title">Confusion Matrix</h2></div>
+      {% if metrics.confusion_matrix_path %}
+        {% set cm_parts = metrics.confusion_matrix_path.split('/') %}
+        <img src="{{ url_for('serve_media', folder=cm_parts[0], filename=cm_parts[1:]|join('/')) }}" alt="YOLO Confusion Matrix" style="border-radius:10px; border:1px solid var(--border);">
+      {% else %}
+        <p class="card-subtitle">Confusion matrix plot was not found in <code>results/</code> or <code>runs/</code>.</p>
+      {% endif %}
+    </div>
+  </div>
+{% endif %}
+{% endblock %}
+

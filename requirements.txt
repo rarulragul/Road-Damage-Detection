@@ -1,0 +1,13 @@
+Flask>=3.0.0
+opencv-python>=4.8.0
+numpy>=1.26.0
+pandas>=2.1.0
+ultralytics>=8.3.0
+torch>=2.1.0
+torchvision>=0.16.0
+Pillow>=10.0.0
+matplotlib>=3.8.0
+reportlab>=4.0.0
+PyYAML>=6.0.1
+Werkzeug>=3.0.0
+

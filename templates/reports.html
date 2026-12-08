@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}Reports — AI Road Damage Detection{% endblock %}
+{% block page_title %}Inspection Reports (PDF Export){% endblock %}
+
+{% block content %}
+<div class="card">
+  <div class="card-header">
+    <div>
+      <h2 class="card-title">Downloadable Road Damage Inspection Reports</h2>
+      <p class="card-subtitle">Generate structured PDF reports containing the annotated image, bounding box coordinates, confidence, severity level, and explanation.</p>
+    </div>
+  </div>
+
+  {% if records %}
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Date / Time</th>
+          <th>Damage Type</th>
+          <th>Confidence</th>
+          <th>Severity</th>
+          <th>Source</th>
+          <th>Bounding Box</th>
+          <th>Report</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for rec in records %}
+        <tr>
+          <td>#{{ rec.id }}</td>
+          <td>{{ rec.timestamp }}</td>
+          <td><strong>{{ rec.detection_type }}</strong></td>
+          <td>{{ rec.confidence_pct }}%</td>
+          <td><span class="badge badge-{{ rec.severity|lower }}">{{ rec.severity }}</span></td>
+          <td><span class="badge badge-neutral">{{ rec.source }}</span></td>
+          <td><code>[{{ rec.bbox | join(', ') }}]</code></td>
+          <td>
+            <a href="{{ url_for('download_report', det_id=rec.id) }}" class="btn btn-sm btn-primary">Download PDF</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="alert alert-info" style="margin-bottom:0;">
+    No detections stored yet. Run an inspection on <a href="{{ url_for('detect') }}">Image Detection</a>, <a href="{{ url_for('video') }}">Video Detection</a>, or <a href="{{ url_for('camera') }}">Live Camera</a> to generate reports.
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
+

@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}About — AI Road Damage Detection{% endblock %}
+{% block page_title %}About the Project{% endblock %}
+
+{% block content %}
+<div class="grid grid-2">
+  <div class="card">
+    <h2 class="card-title">1. Problem Statement</h2>
+    <p class="card-subtitle" style="margin-top:0.5rem;">
+      Road infrastructure deterioration—such as potholes, longitudinal/transverse cracks, alligator cracking, and surface rutting—causes vehicle damage, traffic congestion, and safety hazards. Manual road surveys are slow, subjective, and expensive.
+    </p>
+  </div>
+
+  <div class="card">
+    <h2 class="card-title">2. Proposed System</h2>
+    <p class="card-subtitle" style="margin-top:0.5rem;">
+      This system automates road damage detection and severity assessment across live laptop webcam streams, uploaded road photos, and recorded videos, persisting all findings to SQLite for dashboards, analytics, and downloadable PDF maintenance reports.
+    </p>
+  </div>
+
+  <div class="card">
+    <h2 class="card-title">3. AI Technology &amp; Computer Vision (YOLOv8)</h2>
+    <p class="card-subtitle" style="margin-top:0.5rem;">
+      Powered by Ultralytics YOLOv8 and PyTorch, the single-stage object detector predicts bounding boxes and class probabilities in one forward pass, dynamically reading class labels directly from <code>models/best.pt</code> (<code>model.names</code>) alongside OpenCV frame capture and rendering.
+    </p>
+  </div>
+
+  <div class="card">
+    <h2 class="card-title">4. Explainable Severity Assessment</h2>
+    <p class="card-subtitle" style="margin-top:0.5rem;">
+      Rather than guessing or hardcoding severity, <code>detection/severity.py</code> computes severity (LOW, MEDIUM, HIGH) from relative bounding-box area (<code>bbox_area / frame_area</code>), model confidence, class risk multiplier, and multi-region density, producing a clear mathematical explanation for every detection.
+    </p>
+  </div>
+
+  <div class="card">
+    <h2 class="card-title">5. Real-Time Detection Pipeline</h2>
+    <p class="card-subtitle" style="margin-top:0.5rem;">
+      A dedicated background capture thread reads frames via OpenCV <code>VideoCapture</code>, runs YOLO inference when detection is active, computes real-time smoothed FPS from actual loop latency, streams annotated MJPEG frames to the browser, and throttles SQLite logging to avoid database congestion.
+    </p>
+  </div>
+
+  <div class="card">
+    <h2 class="card-title">6. Applications &amp; Limitations</h2>
+    <p class="card-subtitle" style="margin-top:0.5rem;">
+      <strong>Applications:</strong> Municipal road maintenance prioritization, dashcam fleet surveying, civil engineering audits.<br>
+      <strong>Limitations:</strong> Detection accuracy depends on dataset quality, lighting, camera angle, and weather conditions (heavy rain, glare, or occlusion); 2D monocular cameras estimate area severity rather than physical depth in millimeters.
+    </p>
+  </div>
+</div>
+{% endblock %}
+

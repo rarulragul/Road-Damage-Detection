@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}Image Detection — AI Road Damage Detection{% endblock %}
+{% block page_title %}Image Upload Detection{% endblock %}
+
+{% block content %}
+{% if error %}
+  <div class="alert alert-danger">{{ error }}</div>
+{% endif %}
+
+<div class="card" style="margin-bottom: 1.4rem;">
+  <div class="card-header">
+    <div>
+      <h2 class="card-title">Upload Road Image for AI Inspection</h2>
+      <p class="card-subtitle">Supported formats: JPG, JPEG, PNG, WEBP (Max 20 MB)</p>
+    </div>
+  </div>
+
+  <form method="POST" action="{{ url_for('detect') }}" enctype="multipart/form-data">
+    <div class="upload-dropzone" data-dropzone>
+      <input type="file" name="image" id="imageInput" accept=".jpg,.jpeg,.png,.webp" style="display:none;" required>
+      <div style="font-size:1rem; font-weight:600; margin-bottom:0.35rem;" data-file-label>
+        Click to select or drag &amp; drop a road image here
+      </div>
+      <div class="form-hint">Image will be validated, processed with YOLOv8, evaluated for severity, and logged to SQLite.</div>
+    </div>
+    <div style="margin-top: 1rem;">
+      <button type="submit" class="btn btn-primary" {% if not model_status.loaded %}disabled{% endif %}>
+        Run Road Damage Detection
+      </button>
+    </div>
+  </form>
+</div>
+
+{% if result %}
+<div class="grid grid-2" style="margin-bottom: 1.4rem;">
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">Annotated Detection Result</h2>
+      <span class="badge badge-info">{{ result.inference_ms }} ms &bull; {{ result.image_width }}x{{ result.image_height }}</span>
+    </div>
+    <div class="video-stage" style="aspect-ratio:auto; min-height:260px;">
+      <img src="{{ url_for('serve_media', folder='results', filename=result.annotated_image.split('/')[-1]) }}" alt="Annotated Road Detection">
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">Detection Summary</h2>
+      <span class="badge badge-{{ 'high' if result.detection_count > 0 else 'low' }}">
+        {{ result.detection_count }} Damage(s) Detected
+      </span>
+    </div>
+
+    {% if result.detections %}
+      <div class="telemetry-panel">
+        {% for det in result.detections %}
+        <div class="card" style="padding:1rem; background:var(--bg-secondary);">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem; flex-wrap:wrap; margin-bottom:0.5rem;">
+            <strong style="font-size:1.05rem;">{{ det.class_name }}</strong>
+            <div style="display:flex; gap:0.45rem; align-items:center;">
+              <span class="badge badge-info">Confidence: {{ det.confidence_pct }}%</span>
+              <span class="badge badge-{{ det.severity|lower }}">Severity: {{ det.severity }}</span>
+            </div>
+          </div>
+          <div style="font-size:0.84rem; color:var(--text-secondary); margin-bottom:0.45rem;">
+            <strong>Bounding Box:</strong> [{{ det.bbox | join(', ') }}] &bull;
+            <strong>Relative Area:</strong> {{ det.relative_area_pct }}% &bull;
+            <strong>Score:</strong> {{ det.severity_score }}
+          </div>
+          <div style="font-size:0.86rem; color:var(--text-primary); margin-bottom:0.65rem;">
+            <strong>Reason:</strong> {{ det.severity_reason }}
+          </div>
+          {% if det.record_id %}
+            <a href="{{ url_for('download_report', det_id=det.record_id) }}" class="btn btn-sm btn-outline">Download PDF Report (#{{ det.record_id }})</a>
+          {% endif %}
+        </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="alert alert-success" style="margin-bottom:0;">
+        No road damage exceeded the configured confidence threshold ({{ (active_config.confidence_threshold * 100)|round(1) }}%) in this image.
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+

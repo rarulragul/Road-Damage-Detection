@@ -1,0 +1,196 @@
+{% extends "base.html" %}
+{% block title %}Video Detection — AI Road Damage Detection{% endblock %}
+{% block page_title %}Real-Time Video Processing{% endblock %}
+
+{% block content %}
+<div id="videoAlert" class="alert alert-danger" style="display: {{ 'block' if error else 'none' }};">{{ error or '' }}</div>
+
+<div class="card" style="margin-bottom: 1.4rem;">
+  <div class="card-header">
+    <div>
+      <h2 class="card-title">Upload Road Inspection Video</h2>
+      <p class="card-subtitle">Supported formats: MP4, AVI, MOV, MKV, WEBM (Max 200 MB)</p>
+    </div>
+  </div>
+
+  <form id="videoUploadForm" method="POST" action="{{ url_for('video') }}" enctype="multipart/form-data">
+    <div class="upload-dropzone" data-dropzone>
+      <input type="file" name="video" id="videoInput" accept=".mp4,.avi,.mov,.mkv,.webm" style="display:none;" required>
+      <div style="font-size:1rem; font-weight:600; margin-bottom:0.35rem;" data-file-label>
+        Click to select or drag &amp; drop a road video here
+      </div>
+      <div class="form-hint">Frames are extracted with OpenCV, passed through YOLOv8, assessed for severity, and rendered into an annotated output video.</div>
+    </div>
+    <div style="margin-top: 1rem;">
+      <button type="submit" id="videoSubmitBtn" class="btn btn-primary" {% if not model_status.loaded %}disabled{% endif %}>
+        Upload &amp; Process Video
+      </button>
+    </div>
+  </form>
+</div>
+
+<div id="videoProgressCard" class="card" style="display:none; margin-bottom: 1.4rem;">
+  <div class="card-header">
+    <div>
+      <h2 class="card-title">Video Processing Status</h2>
+      <p id="videoProgressText" class="card-subtitle">Initializing video pipeline...</p>
+    </div>
+    <span id="videoProgressPct" class="badge badge-info">0%</span>
+  </div>
+  <div class="progress-track" style="margin-bottom:1rem;">
+    <div id="videoProgressBar" class="progress-fill"></div>
+  </div>
+  <div class="grid grid-4">
+    <div class="stat-card">
+      <span class="stat-label">Frames Processed</span>
+      <span id="vidFramesVal" class="stat-value" style="font-size:1.4rem;">0 / 0</span>
+    </div>
+    <div class="stat-card">
+      <span class="stat-label">Processing Speed</span>
+      <span id="vidFpsVal" class="stat-value" style="font-size:1.4rem;">0.0 FPS</span>
+    </div>
+    <div class="stat-card">
+      <span class="stat-label">Total Detections</span>
+      <span id="vidDetVal" class="stat-value" style="font-size:1.4rem;">0</span>
+    </div>
+    <div class="stat-card">
+      <span class="stat-label">High Severity Hits</span>
+      <span id="vidHighVal" class="stat-value" style="font-size:1.4rem; color:var(--sev-high);">0</span>
+    </div>
+  </div>
+</div>
+
+<div id="videoResultCard" class="card" style="display:none;">
+  <div class="card-header">
+    <div>
+      <h2 class="card-title">Annotated Output Video</h2>
+      <p class="card-subtitle">Processed frame-by-frame with YOLO bounding boxes and severity tags</p>
+    </div>
+    <a id="downloadVideoLink" href="#" class="btn btn-sm btn-success" download>Download Annotated Video</a>
+  </div>
+  <div class="video-stage" style="margin-bottom: 1.25rem;">
+    <video id="outputVideoPlayer" controls playsinline></video>
+  </div>
+  <div id="videoKeyframesWrap"></div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const form = document.getElementById("videoUploadForm");
+  const alertBox = document.getElementById("videoAlert");
+  const submitBtn = document.getElementById("videoSubmitBtn");
+  const progressCard = document.getElementById("videoProgressCard");
+  const progressBar = document.getElementById("videoProgressBar");
+  const progressPct = document.getElementById("videoProgressPct");
+  const progressText = document.getElementById("videoProgressText");
+  const resultCard = document.getElementById("videoResultCard");
+  const player = document.getElementById("outputVideoPlayer");
+  const downloadLink = document.getElementById("downloadVideoLink");
+  const keyframesWrap = document.getElementById("videoKeyframesWrap");
+
+  const vidFrames = document.getElementById("vidFramesVal");
+  const vidFps = document.getElementById("vidFpsVal");
+  const vidDet = document.getElementById("vidDetVal");
+  const vidHigh = document.getElementById("vidHighVal");
+
+  function showErr(msg) {
+    alertBox.textContent = msg;
+    alertBox.style.display = "block";
+  }
+
+  async function pollJob(jobId) {
+    try {
+      const res = await fetch(`/api/video/status/${jobId}`);
+      const data = await res.json();
+      if (!res.ok || !data.ok) {
+        showErr(data.error || "Failed to query video processing status.");
+        submitBtn.disabled = false;
+        return;
+      }
+
+      progressBar.style.width = `${data.progress_pct}%`;
+      progressPct.textContent = `${data.progress_pct}%`;
+      vidFrames.textContent = `${data.processed_frames} / ${data.total_frames}`;
+      vidFps.textContent = `${data.fps_processing} FPS`;
+      vidDet.textContent = `${data.total_detections}`;
+      vidHigh.textContent = `${data.severity_summary?.HIGH || 0}`;
+
+      if (data.status === "processing") {
+        progressText.textContent = `Running YOLOv8 inference on video frames (${data.processed_frames}/${data.total_frames})...`;
+        setTimeout(() => pollJob(jobId), 700);
+      } else if (data.status === "completed") {
+        progressText.textContent = "Video processing complete!";
+        submitBtn.disabled = false;
+        if (data.output_video) {
+          const fname = data.output_video.split("/").pop();
+          const mediaUrl = `/media/results/${fname}`;
+          player.src = mediaUrl;
+          downloadLink.href = mediaUrl;
+          resultCard.style.display = "block";
+        }
+        if (data.keyframes && data.keyframes.length > 0) {
+          keyframesWrap.innerHTML = `<h3 style="margin-bottom:0.75rem;">Logged Damage Keyframes</h3><div class="grid grid-3">${data.keyframes.map((kf) => {
+            const imgName = kf.image_path.split("/").pop();
+            const top = kf.detections[0];
+            return `<div class="card" style="padding:0.75rem; background:var(--bg-secondary);">
+              <img src="/media/results/${imgName}" alt="Keyframe" style="border-radius:8px; margin-bottom:0.5rem;">
+              <div style="font-size:0.84rem;"><strong>Frame #${kf.frame_number}</strong> &bull; ${top.class_name} (${top.confidence_pct}%)</div>
+              <div style="margin-top:0.35rem;"><span class="badge badge-${top.severity.toLowerCase()}">${top.severity}</span></div>
+            </div>`;
+          }).join("")}</div>`;
+        } else {
+          keyframesWrap.innerHTML = `<div class="alert alert-info" style="margin-bottom:0;">Video processed cleanly. No road damage detections exceeded the configured confidence threshold.</div>`;
+        }
+      } else {
+        showErr(data.error || "Video processing failed.");
+        submitBtn.disabled = false;
+      }
+    } catch (_err) {
+      showErr("Error polling video status.");
+      submitBtn.disabled = false;
+    }
+  }
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    alertBox.style.display = "none";
+    resultCard.style.display = "none";
+    const fileInput = document.getElementById("videoInput");
+    if (!fileInput.files || fileInput.files.length === 0) {
+      showErr("Please select a video file first.");
+      return;
+    }
+
+    const formData = new FormData(form);
+    submitBtn.disabled = true;
+    progressCard.style.display = "block";
+    progressBar.style.width = "5%";
+    progressPct.textContent = "0%";
+    progressText.textContent = "Uploading and validating video...";
+
+    try {
+      const res = await fetch("{{ url_for('video') }}", {
+        method: "POST",
+        headers: { "X-Requested-With": "XMLHttpRequest" },
+        body: formData,
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) {
+        showErr(data.error || "Video upload failed.");
+        progressCard.style.display = "none";
+        submitBtn.disabled = false;
+        return;
+      }
+      pollJob(data.job_id);
+    } catch (_err) {
+      showErr("Failed to upload video to server.");
+      progressCard.style.display = "none";
+      submitBtn.disabled = false;
+    }
+  });
+});
+</script>
+{% endblock %}
+

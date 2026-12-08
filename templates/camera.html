@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% block title %}Live Camera — AI Road Damage Detection{% endblock %}
+{% block page_title %}Real-Time Road Damage Detection{% endblock %}
+
+{% block content %}
+<div id="cameraAlert" class="alert alert-danger" style="display:none;"></div>
+
+<div class="card" style="margin-bottom: 1.25rem;">
+  <div class="card-header">
+    <div>
+      <h2 class="card-title">Live Camera Controls</h2>
+      <p class="card-subtitle">OpenCV VideoCapture + Real-Time YOLOv8 Inference Stream</p>
+    </div>
+    <div style="display:flex; align-items:center; gap:0.65rem; flex-wrap:wrap;">
+      <label for="cameraIndexSelect" class="form-label" style="margin:0;">Camera Index:</label>
+      <select id="cameraIndexSelect" class="form-control" style="width:auto; padding:0.42rem 0.7rem;">
+        <option value="0" {% if active_config.camera_index == 0 %}selected{% endif %}>0 (Default Webcam)</option>
+        <option value="1" {% if active_config.camera_index == 1 %}selected{% endif %}>1 (External USB)</option>
+        <option value="2" {% if active_config.camera_index == 2 %}selected{% endif %}>2 (Secondary)</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="btn-group">
+    <button type="button" id="startCameraBtn" class="btn btn-primary">Start Camera</button>
+    <button type="button" id="stopCameraBtn" class="btn btn-outline" disabled>Stop Camera</button>
+    <button type="button" id="startDetectionBtn" class="btn btn-success" disabled>Start Detection</button>
+    <button type="button" id="stopDetectionBtn" class="btn btn-danger" disabled>Stop Detection</button>
+  </div>
+</div>
+
+<div class="grid grid-3">
+  <div class="card" style="grid-column: span 2;">
+    <div class="card-header">
+      <h2 class="card-title">Live Video Feed</h2>
+      <span id="telFps" class="badge badge-info">0.0 FPS</span>
+    </div>
+    <div class="video-stage">
+      <img id="liveVideoFeed" src="{{ url_for('video_feed') }}" alt="Live Camera Stream">
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">Live Telemetry</h2>
+    </div>
+    <div class="telemetry-panel">
+      <div class="telemetry-row">
+        <span class="telemetry-key">Model Status</span>
+        <span id="telModelStatus" class="telemetry-val">--</span>
+      </div>
+      <div class="telemetry-row">
+        <span class="telemetry-key">Camera Status</span>
+        <span id="telCamStatus" class="telemetry-val">--</span>
+      </div>
+      <div class="telemetry-row">
+        <span class="telemetry-key">Detection Status</span>
+        <span id="telDetStatus" class="telemetry-val">--</span>
+      </div>
+      <div class="telemetry-row">
+        <span class="telemetry-key">Detected Objects</span>
+        <span id="telCount" class="telemetry-val">0</span>
+      </div>
+      <div class="telemetry-row">
+        <span class="telemetry-key">Current Damage</span>
+        <span id="telDamage" class="telemetry-val">--</span>
+      </div>
+      <div class="telemetry-row">
+        <span class="telemetry-key">Confidence</span>
+        <span id="telConf" class="telemetry-val">--</span>
+      </div>
+      <div class="telemetry-row">
+        <span class="telemetry-key">Severity</span>
+        <span id="telSeverity" class="telemetry-val">--</span>
+      </div>
+      <div class="telemetry-row">
+        <span class="telemetry-key">Timestamp</span>
+        <span id="telTimestamp" class="telemetry-val" style="font-size:0.84rem;">--</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="card" style="margin-top: 1.25rem;">
+  <div class="card-header">
+    <h2 class="card-title">Live Frame Detections &amp; Severity Explanations</h2>
+  </div>
+  <div id="liveDetectionsList" class="telemetry-panel">
+    <p class="card-subtitle">Start the camera and AI detection to inspect live detections.</p>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/camera.js') }}"></script>
+{% endblock %}
+

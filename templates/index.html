@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block title %}Home — AI Road Damage Detection{% endblock %}
+{% block page_title %}Home{% endblock %}
+
+{% block content %}
+<section class="hero">
+  <span class="badge badge-info"><span class="badge-dot"></span>Computer Vision &bull; YOLOv8</span>
+  <h1>AI-Based Road Damage Detection and Severity Assessment</h1>
+  <p>
+    Real-Time Computer Vision System for Automated Road Damage Detection. Analyze road surfaces from live laptop webcams, uploaded images, and recorded dashcam videos with real bounding boxes, confidence scores, explainable severity levels, SQLite persistence, and downloadable PDF reports.
+  </p>
+  <div class="btn-group">
+    <a href="{{ url_for('camera') }}" class="btn btn-primary">Start Live Detection</a>
+    <a href="{{ url_for('detect') }}" class="btn btn-success">Upload Road Image</a>
+    <a href="{{ url_for('video') }}" class="btn btn-outline">Upload Video</a>
+    <a href="{{ url_for('dashboard') }}" class="btn btn-outline">View Dashboard</a>
+  </div>
+</section>
+
+<div class="grid grid-4" style="margin-bottom: 1.5rem;">
+  <div class="stat-card">
+    <span class="stat-label">Total Logged Detections</span>
+    <span class="stat-value">{{ stats.total_detections }}</span>
+    <span class="stat-note">Stored in SQLite database</span>
+  </div>
+  <div class="stat-card">
+    <span class="stat-label">High Severity Alerts</span>
+    <span class="stat-value" style="color: var(--sev-high);">{{ stats.high_severity }}</span>
+    <span class="stat-note">Requires urgent inspection</span>
+  </div>
+  <div class="stat-card">
+    <span class="stat-label">Model Status</span>
+    <span class="stat-value" style="font-size:1.25rem; margin-top:0.35rem;">
+      {% if model_status.loaded %}
+        <span style="color: var(--sev-low);">LOADED</span>
+      {% else %}
+        <span style="color: var(--sev-high);">NOT LOADED</span>
+      {% endif %}
+    </span>
+    <span class="stat-note">{{ model_status.model_path }}</span>
+  </div>
+  <div class="stat-card">
+    <span class="stat-label">Average Confidence</span>
+    <span class="stat-value">{{ stats.avg_confidence_pct }}%</span>
+    <span class="stat-note">Across recorded detections</span>
+  </div>
+</div>
+
+<div class="grid grid-3">
+  <div class="card card-hover">
+    <div class="card-header">
+      <h2 class="card-title">1. Live Webcam Detection</h2>
+      <span class="badge badge-info">MJPEG + FPS</span>
+    </div>
+    <p class="card-subtitle">
+      Streams live frames from OpenCV VideoCapture through YOLOv8 in real time, computing true FPS, bounding boxes, damage types, and severity levels.
+    </p>
+    <div style="margin-top:1rem;">
+      <a href="{{ url_for('camera') }}" class="btn btn-sm btn-primary">Open Live Camera</a>
+    </div>
+  </div>
+
+  <div class="card card-hover">
+    <div class="card-header">
+      <h2 class="card-title">2. Image &amp; Video Inspection</h2>
+      <span class="badge badge-low">YOLO Inference</span>
+    </div>
+    <p class="card-subtitle">
+      Upload road images (JPG, PNG, WEBP) or dashcam videos (MP4, AVI, MOV) for automated frame-by-frame damage classification and annotated visual output.
+    </p>
+    <div class="btn-group" style="margin-top:1rem;">
+      <a href="{{ url_for('detect') }}" class="btn btn-sm btn-outline">Image Upload</a>
+      <a href="{{ url_for('video') }}" class="btn btn-sm btn-outline">Video Upload</a>
+    </div>
+  </div>
+
+  <div class="card card-hover">
+    <div class="card-header">
+      <h2 class="card-title">3. Severity, History &amp; PDF Reports</h2>
+      <span class="badge badge-medium">Explainable AI</span>
+    </div>
+    <p class="card-subtitle">
+      Calculates severity (LOW, MEDIUM, HIGH) from relative bounding-box area, confidence, and density, then logs events to SQLite for analytics and PDF export.
+    </p>
+    <div class="btn-group" style="margin-top:1rem;">
+      <a href="{{ url_for('history') }}" class="btn btn-sm btn-outline">View History</a>
+      <a href="{{ url_for('reports') }}" class="btn btn-sm btn-outline">Generate Report</a>
+    </div>
+  </div>
+</div>
+{% endblock %}
+

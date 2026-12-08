@@ -1,0 +1,42 @@
+# Virtual environments
+venv/
+.venv/
+env/
+
+# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Secrets & environment files
+.env
+.env.*
+*.pem
+*.key
+secrets.*
+
+# Runtime data, uploads & temporary artifacts
+uploads/*
+!uploads/.gitkeep
+results/*
+!results/.gitkeep
+!results/evaluation_metrics.json
+!results/confusion_matrix.png
+reports/*
+!reports/.gitkeep
+runs/
+database/*.db
+database/*.db-shm
+database/*.db-wal
+database/settings.json
+
+# Keep trained best.pt (~6.2 MB, within GitHub limit); ignore base/other weights & raw dataset
+*.pt
+!models/best.pt
+dataset/
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

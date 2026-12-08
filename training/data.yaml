@@ -1,0 +1,13 @@
+# YOLO Dataset Configuration for Road Damage Detection
+# Update 'names' to match your exact annotated dataset classes before training.
+
+path: ../dataset
+
+train: images/train
+val: images/val
+test: images/test
+
+names:
+  0: Crack
+  1: Pothole
+

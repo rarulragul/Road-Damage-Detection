@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}Settings — AI Road Damage Detection{% endblock %}
+{% block page_title %}System &amp; Model Settings{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width: 780px;">
+  <div class="card-header">
+    <div>
+      <h2 class="card-title">Inference, Camera &amp; Severity Configuration</h2>
+      <p class="card-subtitle">Changes are validated, applied immediately, and persisted to <code>database/settings.json</code>.</p>
+    </div>
+  </div>
+
+  <form method="POST" action="{{ url_for('settings') }}">
+    <div class="grid grid-2">
+      <div class="form-group">
+        <label class="form-label" for="confidence_threshold">Confidence Threshold (0.05 – 0.95)</label>
+        <input type="number" step="0.01" min="0.05" max="0.95" class="form-control" id="confidence_threshold" name="confidence_threshold" value="{{ cfg.confidence_threshold }}" required>
+        <span class="form-hint">Minimum YOLO confidence required to accept a detection.</span>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="iou_threshold">IoU Threshold (0.10 – 0.95)</label>
+        <input type="number" step="0.01" min="0.10" max="0.95" class="form-control" id="iou_threshold" name="iou_threshold" value="{{ cfg.iou_threshold }}" required>
+        <span class="form-hint">Non-maximum suppression overlap threshold.</span>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="image_size">YOLO Input Image Size</label>
+        <select class="form-control" id="image_size" name="image_size">
+          {% for sz in [320, 416, 480, 512, 640, 800, 960, 1280] %}
+            <option value="{{ sz }}" {% if cfg.image_size == sz %}selected{% endif %}>{{ sz }} px</option>
+          {% endfor %}
+        </select>
+        <span class="form-hint">Smaller sizes improve FPS; 640 px is standard for YOLOv8.</span>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="max_detections">Max Detections per Frame (1 – 300)</label>
+        <input type="number" step="1" min="1" max="300" class="form-control" id="max_detections" name="max_detections" value="{{ cfg.max_detections }}" required>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="camera_index">Default Camera Index (0 – 10)</label>
+        <input type="number" step="1" min="0" max="10" class="form-control" id="camera_index" name="camera_index" value="{{ cfg.camera_index }}" required>
+        <span class="form-hint">0 = built-in webcam; 1 or 2 = external USB camera.</span>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="low_severity_threshold">LOW → MEDIUM Severity Threshold</label>
+        <input type="number" step="0.005" min="0.005" max="0.79" class="form-control" id="low_severity_threshold" name="low_severity_threshold" value="{{ cfg.low_severity_threshold }}" required>
+        <span class="form-hint">Default 0.05 (5% weighted relative frame area).</span>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="medium_severity_threshold">MEDIUM → HIGH Severity Threshold</label>
+        <input type="number" step="0.005" min="0.01" max="0.80" class="form-control" id="medium_severity_threshold" name="medium_severity_threshold" value="{{ cfg.medium_severity_threshold }}" required>
+        <span class="form-hint">Default 0.15 (15% weighted relative frame area).</span>
+      </div>
+    </div>
+
+    <div class="btn-group" style="margin-top: 0.75rem;">
+      <button type="submit" name="action" value="save" class="btn btn-primary">Save Settings</button>
+      <button type="submit" name="action" value="reset" class="btn btn-outline">Reset Defaults</button>
+    </div>
+  </form>
+</div>
+{% endblock %}
+

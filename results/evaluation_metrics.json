@@ -1,0 +1,31 @@
+{
+  "available": true,
+  "source": "models/best.pt (test split)",
+  "evaluated_at": "2026-12-07 21:35:12",
+  "dataset": "training/data.yaml",
+  "split": "test",
+  "precision": 0.485,
+  "recall": 0.1742,
+  "map50": 0.1289,
+  "map50_95": 0.0581,
+  "f1_score": 0.2563,
+  "per_class": [
+    {
+      "class_id": 0,
+      "class_name": "Crack",
+      "precision": 0.4,
+      "recall": 0.0647,
+      "map50": 0.0446,
+      "map50_95": 0.0228
+    },
+    {
+      "class_id": 1,
+      "class_name": "Pothole",
+      "precision": 0.57,
+      "recall": 0.2837,
+      "map50": 0.2132,
+      "map50_95": 0.0934
+    }
+  ],
+  "confusion_matrix_path": "results/confusion_matrix.png"
+}

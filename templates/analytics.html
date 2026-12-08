@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Analytics — AI Road Damage Detection{% endblock %}
+{% block page_title %}Road Damage Analytics{% endblock %}
+
+{% block content %}
+<div class="card" style="margin-bottom: 1.25rem;">
+  <div class="card-header" style="margin-bottom:0;">
+    <div>
+      <h2 class="card-title">Analytics Overview (SQLite Live Aggregation)</h2>
+      <p class="card-subtitle">Total Records: {{ analytics.summary.total }} &bull; Avg Confidence: {{ analytics.summary.avg_confidence_pct }}%</p>
+    </div>
+    <div class="btn-group">
+      <a href="{{ url_for('analytics', period='day') }}" class="btn btn-sm {% if analytics.period == 'day' %}btn-primary{% else %}btn-outline{% endif %}">Day</a>
+      <a href="{{ url_for('analytics', period='week') }}" class="btn btn-sm {% if analytics.period == 'week' %}btn-primary{% else %}btn-outline{% endif %}">Week</a>
+      <a href="{{ url_for('analytics', period='month') }}" class="btn btn-sm {% if analytics.period == 'month' %}btn-primary{% else %}btn-outline{% endif %}">Month</a>
+    </div>
+  </div>
+</div>
+
+<div class="grid grid-2" style="margin-bottom: 1.25rem;">
+  <div class="card">
+    <div class="card-header"><h2 class="card-title">Damage Type Chart</h2></div>
+    <div class="chart-box"><canvas id="damageTypeChart"></canvas></div>
+  </div>
+  <div class="card">
+    <div class="card-header"><h2 class="card-title">Severity Chart</h2></div>
+    <div class="chart-box"><canvas id="severityChart"></canvas></div>
+  </div>
+</div>
+
+<div class="grid grid-2">
+  <div class="card">
+    <div class="card-header"><h2 class="card-title">Detection Timeline ({{ analytics.period|capitalize }})</h2></div>
+    <div class="chart-box"><canvas id="timelineChart"></canvas></div>
+  </div>
+  <div class="card">
+    <div class="card-header"><h2 class="card-title">Detection Sources</h2></div>
+    <div class="chart-box"><canvas id="sourceChart"></canvas></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const analyticsData = {{ analytics | tojson }};
+    window.RoadCharts.renderAnalyticsCharts(analyticsData);
+  });
+</script>
+{% endblock %}
+

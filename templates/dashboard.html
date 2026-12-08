@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — AI Road Damage Detection{% endblock %}
+{% block page_title %}Operations Dashboard{% endblock %}
+
+{% block content %}
+<div class="grid grid-6" style="margin-bottom: 1.4rem;">
+  <div class="stat-card">
+    <span class="stat-label">Total Detections</span>
+    <span class="stat-value">{{ stats.total_detections }}</span>
+    <span class="stat-note">All SQLite records</span>
+  </div>
+  <div class="stat-card">
+    <span class="stat-label">Potholes</span>
+    <span class="stat-value">{{ stats.potholes }}</span>
+    <span class="stat-note">Detected pothole class</span>
+  </div>
+  <div class="stat-card">
+    <span class="stat-label">Cracks</span>
+    <span class="stat-value">{{ stats.cracks }}</span>
+    <span class="stat-note">All crack classes</span>
+  </div>
+  <div class="stat-card">
+    <span class="stat-label">High Severity</span>
+    <span class="stat-value" style="color: var(--sev-high);">{{ stats.high_severity }}</span>
+    <span class="stat-note">Critical priority</span>
+  </div>
+  <div class="stat-card">
+    <span class="stat-label">Medium Severity</span>
+    <span class="stat-value" style="color: var(--sev-med);">{{ stats.medium_severity }}</span>
+    <span class="stat-note">Moderate priority</span>
+  </div>
+  <div class="stat-card">
+    <span class="stat-label">Low Severity</span>
+    <span class="stat-value" style="color: var(--sev-low);">{{ stats.low_severity }}</span>
+    <span class="stat-note">Localized damage</span>
+  </div>
+</div>
+
+<div class="grid grid-2" style="margin-bottom: 1.4rem;">
+  <div class="card">
+    <div class="card-header">
+      <div>
+        <h2 class="card-title">Damage Type Breakdown</h2>
+        <p class="card-subtitle">Calculated from actual SQLite detection records</p>
+      </div>
+    </div>
+    <div class="chart-box">
+      <canvas id="damageTypeChart"></canvas>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <div>
+        <h2 class="card-title">Severity Distribution</h2>
+        <p class="card-subtitle">LOW / MEDIUM / HIGH proportions</p>
+      </div>
+    </div>
+    <div class="chart-box">
+      <canvas id="severityChart"></canvas>
+    </div>
+  </div>
+</div>
+
+<div class="card" style="margin-bottom: 1.4rem;">
+  <div class="card-header">
+    <div>
+      <h2 class="card-title">Detection Timeline</h2>
+      <p class="card-subtitle">Daily recorded detections over the past 30 days</p>
+    </div>
+    <a href="{{ url_for('analytics') }}" class="btn btn-sm btn-outline">Full Analytics</a>
+  </div>
+  <div class="chart-box">
+    <canvas id="timelineChart"></canvas>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <div>
+      <h2 class="card-title">Recent Detections</h2>
+      <p class="card-subtitle">Latest logged events from image, camera, and video sources</p>
+    </div>
+    <a href="{{ url_for('history') }}" class="btn btn-sm btn-outline">View All History</a>
+  </div>
+  {% if stats.recent_detections %}
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Damage</th>
+          <th>Confidence</th>
+          <th>Severity</th>
+          <th>Source</th>
+          <th>Timestamp</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in stats.recent_detections %}
+        <tr>
+          <td>#{{ row.id }}</td>
+          <td><strong>{{ row.detection_type }}</strong></td>
+          <td>{{ row.confidence_pct }}%</td>
+          <td>
+            <span class="badge badge-{{ row.severity|lower }}">{{ row.severity }}</span>
+          </td>
+          <td><span class="badge badge-neutral">{{ row.source }}</span></td>
+          <td>{{ row.timestamp }}</td>
+          <td>
+            <a href="{{ url_for('download_report', det_id=row.id) }}" class="btn btn-sm btn-outline">PDF</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="alert alert-info" style="margin-bottom:0;">
+    No detections recorded in SQLite yet. Run an <a href="{{ url_for('detect') }}">Image Detection</a>, <a href="{{ url_for('video') }}">Video Detection</a>, or <a href="{{ url_for('camera') }}">Live Camera Detection</a> to populate real dashboard metrics.
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const analyticsData = {{ analytics | tojson }};
+    window.RoadCharts.renderAnalyticsCharts(analyticsData);
+  });
+</script>
+{% endblock %}
+

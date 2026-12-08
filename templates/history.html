@@ -1,0 +1,169 @@
+{% extends "base.html" %}
+{% block title %}History — AI Road Damage Detection{% endblock %}
+{% block page_title %}Detection History{% endblock %}
+
+{% block content %}
+<div class="card" style="margin-bottom: 1.25rem;">
+  <form method="GET" action="{{ url_for('history') }}" class="grid grid-4" style="align-items:end;">
+    <div class="form-group" style="margin:0;">
+      <label class="form-label" for="searchInput">Search</label>
+      <input type="text" id="searchInput" name="search" class="form-control" value="{{ filters.search }}" placeholder="Damage type, reason...">
+    </div>
+    <div class="form-group" style="margin:0;">
+      <label class="form-label" for="severitySelect">Severity</label>
+      <select id="severitySelect" name="severity" class="form-control">
+        <option value="">All Severities</option>
+        <option value="LOW" {% if filters.severity == 'LOW' %}selected{% endif %}>LOW</option>
+        <option value="MEDIUM" {% if filters.severity == 'MEDIUM' %}selected{% endif %}>MEDIUM</option>
+        <option value="HIGH" {% if filters.severity == 'HIGH' %}selected{% endif %}>HIGH</option>
+      </select>
+    </div>
+    <div class="form-group" style="margin:0;">
+      <label class="form-label" for="sourceSelect">Source</label>
+      <select id="sourceSelect" name="source" class="form-control">
+        <option value="">All Sources</option>
+        <option value="image" {% if filters.source == 'image' %}selected{% endif %}>Image</option>
+        <option value="camera" {% if filters.source == 'camera' %}selected{% endif %}>Camera</option>
+        <option value="video" {% if filters.source == 'video' %}selected{% endif %}>Video</option>
+      </select>
+    </div>
+    <div class="btn-group">
+      <button type="submit" class="btn btn-primary">Filter</button>
+      <a href="{{ url_for('history') }}" class="btn btn-outline">Reset</a>
+    </div>
+  </form>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <div>
+      <h2 class="card-title">Stored Detections ({{ total }})</h2>
+      <p class="card-subtitle">Live records from SQLite database</p>
+    </div>
+    {% if records %}
+      <button type="button" id="clearHistoryBtn" class="btn btn-sm btn-danger">Clear All</button>
+    {% endif %}
+  </div>
+
+  {% if records %}
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Damage</th>
+          <th>Confidence</th>
+          <th>Severity</th>
+          <th>Source</th>
+          <th>Date</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for rec in records %}
+        <tr id="row-{{ rec.id }}">
+          <td>#{{ rec.id }}</td>
+          <td><strong>{{ rec.detection_type }}</strong></td>
+          <td>{{ rec.confidence_pct }}%</td>
+          <td><span class="badge badge-{{ rec.severity|lower }}">{{ rec.severity }}</span></td>
+          <td><span class="badge badge-neutral">{{ rec.source }}</span></td>
+          <td>{{ rec.timestamp }}</td>
+          <td>
+            <div class="btn-group">
+              <button type="button" class="btn btn-sm btn-outline view-det-btn" data-id="{{ rec.id }}">View</button>
+              <a href="{{ url_for('download_report', det_id=rec.id) }}" class="btn btn-sm btn-primary">PDF</a>
+              <button type="button" class="btn btn-sm btn-danger delete-det-btn" data-id="{{ rec.id }}">Delete</button>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="alert alert-info" style="margin-bottom:0;">
+    No detection history records match your criteria.
+  </div>
+  {% endif %}
+</div>
+
+<!-- Detail Modal -->
+<div class="modal-backdrop" id="detailModal">
+  <div class="modal-card">
+    <div class="card-header">
+      <h2 class="card-title" id="modalTitle">Detection Details</h2>
+      <button type="button" class="btn btn-sm btn-outline" id="closeModalBtn">Close</button>
+    </div>
+    <div id="modalBody"></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const modal = document.getElementById("detailModal");
+  const modalTitle = document.getElementById("modalTitle");
+  const modalBody = document.getElementById("modalBody");
+  const closeModalBtn = document.getElementById("closeModalBtn");
+
+  if (closeModalBtn) {
+    closeModalBtn.addEventListener("click", () => modal.classList.remove("open"));
+  }
+  if (modal) {
+    modal.addEventListener("click", (e) => {
+      if (e.target === modal) modal.classList.remove("open");
+    });
+  }
+
+  document.querySelectorAll(".view-det-btn").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const id = btn.dataset.id;
+      const res = await fetch(`/api/history/${id}`);
+      const data = await res.json();
+      if (!data.ok) return;
+      const r = data.record;
+      const imgFile = (r.image_path || "").split("/").pop();
+      modalTitle.textContent = `Detection #${r.id} — ${r.detection_type}`;
+      modalBody.innerHTML = `
+        ${imgFile ? `<img src="/media/results/${imgFile}" alt="Detection" style="border-radius:10px; margin-bottom:1rem; max-height:360px; margin-inline:auto;">` : ""}
+        <div class="telemetry-panel">
+          <div class="telemetry-row"><span class="telemetry-key">Damage Type</span><span class="telemetry-val">${r.detection_type}</span></div>
+          <div class="telemetry-row"><span class="telemetry-key">Confidence</span><span class="telemetry-val">${r.confidence_pct}%</span></div>
+          <div class="telemetry-row"><span class="telemetry-key">Severity</span><span class="badge badge-${r.severity.toLowerCase()}">${r.severity}</span></div>
+          <div class="telemetry-row"><span class="telemetry-key">Bounding Box</span><span class="telemetry-val">[${r.bbox.join(", ")}]</span></div>
+          <div class="telemetry-row"><span class="telemetry-key">Relative Area</span><span class="telemetry-val">${r.relative_area_pct}%</span></div>
+          <div class="telemetry-row"><span class="telemetry-key">Source / Time</span><span class="telemetry-val">${r.source.toUpperCase()} &bull; ${r.timestamp}</span></div>
+        </div>
+        <div class="alert alert-info" style="margin-top:1rem; margin-bottom:0;">
+          <strong>Severity Explanation:</strong> ${r.severity_reason}
+        </div>
+      `;
+      modal.classList.add("open");
+    });
+  });
+
+  document.querySelectorAll(".delete-det-btn").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const id = btn.dataset.id;
+      if (!confirm(`Delete detection #${id}?`)) return;
+      const res = await fetch(`/api/history/${id}`, { method: "DELETE" });
+      if (res.ok) {
+        const row = document.getElementById(`row-${id}`);
+        if (row) row.remove();
+      }
+    });
+  });
+
+  const clearBtn = document.getElementById("clearHistoryBtn");
+  if (clearBtn) {
+    clearBtn.addEventListener("click", async () => {
+      if (!confirm("Delete ALL stored detection history from SQLite?")) return;
+      const res = await fetch("/api/history/clear", { method: "POST" });
+      if (res.ok) window.location.reload();
+    });
+  }
+});
+</script>
+{% endblock %}
+
