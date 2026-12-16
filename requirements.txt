@@ -10,4 +10,5 @@ matplotlib>=3.8.0
 reportlab>=4.0.0
 PyYAML>=6.0.1
 Werkzeug>=3.0.0
+gunicorn
 
